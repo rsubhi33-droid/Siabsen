@@ -24,6 +24,7 @@ import MonitoringLive from '../pages/panitia/MonitoringLive';
 // Mahasiswa pages
 import MahasiswaDashboard from '../pages/mahasiswa/Dashboard';
 import DaftarKegiatan from '../pages/mahasiswa/DaftarKegiatan';
+import PengajuanKegiatan from '../pages/mahasiswa/PengajuanKegiatan';
 import ScanQR from '../pages/mahasiswa/ScanQR';
 import RiwayatKehadiran from '../pages/mahasiswa/RiwayatKehadiran';
 
@@ -64,8 +65,8 @@ const AppRoutes = () => {
         <Route path="/admin/laporan" element={<AdminLaporan />} />
       </Route>
 
-      {/* Panitia */}
-      <Route element={<ProtectedRoute allowedRoles={['panitia']}><DashboardLayout /></ProtectedRoute>}>
+      {/* Panitia (Juga dapat diakses oleh Mahasiswa yang disetujui menjadi panitia event) */}
+      <Route element={<ProtectedRoute allowedRoles={['panitia', 'admin']} allowPanitiaAssigned={true}><DashboardLayout /></ProtectedRoute>}>
         <Route path="/panitia/dashboard" element={<PanitiaDashboard />} />
         <Route path="/panitia/kegiatan" element={<KegiatanSaya />} />
         <Route path="/panitia/buat-sesi" element={<BuatSesi />} />
@@ -76,6 +77,7 @@ const AppRoutes = () => {
       <Route element={<ProtectedRoute allowedRoles={['mahasiswa']}><DashboardLayout /></ProtectedRoute>}>
         <Route path="/mahasiswa/dashboard" element={<MahasiswaDashboard />} />
         <Route path="/mahasiswa/kegiatan" element={<DaftarKegiatan />} />
+        <Route path="/mahasiswa/pengajuan" element={<PengajuanKegiatan />} />
         <Route path="/mahasiswa/scan" element={<ScanQR />} />
         <Route path="/mahasiswa/riwayat" element={<RiwayatKehadiran />} />
       </Route>

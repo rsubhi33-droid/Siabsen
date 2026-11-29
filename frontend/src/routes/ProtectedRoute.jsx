@@ -1,7 +1,7 @@
 import { Navigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 
-const ProtectedRoute = ({ children, allowedRoles }) => {
+const ProtectedRoute = ({ children, allowedRoles, allowPanitiaAssigned }) => {
   const { user, loading } = useAuth();
 
   if (loading) {
@@ -16,12 +16,18 @@ const ProtectedRoute = ({ children, allowedRoles }) => {
     return <Navigate to="/login" replace />;
   }
 
-  if (allowedRoles && !allowedRoles.includes(user.role)) {
+  // Jika halaman panitia dan user memiliki penugasan panitia aktif
+  const hasAccess =
+    !allowedRoles ||
+    allowedRoles.includes(user.role) ||
+    (allowPanitiaAssigned && user.has_panitia_access);
+
+  if (!hasAccess) {
     // Redirect ke dashboard sesuai role
     const dashboardRoutes = {
       admin: '/admin/dashboard',
       panitia: '/panitia/dashboard',
-      mahasiswa: '/mahasiswa/kegiatan',
+      mahasiswa: '/mahasiswa/dashboard',
       dosen: '/dosen/dashboard',
     };
     return <Navigate to={dashboardRoutes[user.role] || '/login'} replace />;

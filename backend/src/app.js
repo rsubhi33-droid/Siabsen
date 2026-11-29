@@ -72,7 +72,18 @@ app.get('/health', (req, res) => {
   res.json({ status: 'ok', timestamp: new Date().toISOString() });
 });
 
-// ─── Error Handling ─────────────────────────────────────────────
+// ─── Serve Frontend React (Single Port Monolith) ─────────────────────────────
+const publicPath = path.join(__dirname, '../public');
+app.use(express.static(publicPath));
+
+app.get('*', (req, res, next) => {
+  if (req.path.startsWith('/api') || req.path === '/health') {
+    return next();
+  }
+  res.sendFile(path.join(publicPath, 'index.html'));
+});
+
+// ─── Error Handling ──────────────────────────────────────────────────────────
 app.use(errorHandler);
 
 module.exports = app;

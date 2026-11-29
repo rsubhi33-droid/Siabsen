@@ -8,6 +8,7 @@ module.exports = (sequelize) => {
       Kegiatan.belongsTo(models.MasterData, { foreignKey: 'kategori_id', as: 'kategori' });
       Kegiatan.hasMany(models.SesiKegiatan, { foreignKey: 'kegiatan_id', as: 'sesi' });
       Kegiatan.hasMany(models.Absensi, { foreignKey: 'kegiatan_id', as: 'absensi' });
+      Kegiatan.hasMany(models.PanitiaKegiatan, { foreignKey: 'kegiatan_id', as: 'panitia_list' });
     }
   }
 
@@ -24,6 +25,14 @@ module.exports = (sequelize) => {
       },
       deskripsi: {
         type: DataTypes.TEXT,
+        allowNull: true,
+      },
+      ormawa: {
+        type: DataTypes.STRING(100),
+        allowNull: true,
+      },
+      berkas_izin: {
+        type: DataTypes.STRING(255),
         allowNull: true,
       },
       kategori_id: {
@@ -48,8 +57,12 @@ module.exports = (sequelize) => {
         allowNull: true,
       },
       status: {
-        type: DataTypes.ENUM('draft', 'aktif', 'selesai', 'batal'),
+        type: DataTypes.ENUM('pending', 'draft', 'aktif', 'selesai', 'batal', 'ditolak'),
         defaultValue: 'draft',
+      },
+      catatan_admin: {
+        type: DataTypes.TEXT,
+        allowNull: true,
       },
       created_by: {
         type: DataTypes.INTEGER.UNSIGNED,
@@ -60,8 +73,8 @@ module.exports = (sequelize) => {
     {
       sequelize,
       tableName: 'kegiatan',
-      modelName: 'Kegiatan',
       underscored: true,
+      timestamps: true,
     }
   );
 

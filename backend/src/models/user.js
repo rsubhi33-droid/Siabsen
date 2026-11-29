@@ -7,6 +7,7 @@ module.exports = (sequelize) => {
     static associate(models) {
       User.hasMany(models.Absensi, { foreignKey: 'user_id', as: 'absensi' });
       User.hasMany(models.Kegiatan, { foreignKey: 'created_by', as: 'kegiatanDibuat' });
+      User.hasMany(models.PanitiaKegiatan, { foreignKey: 'user_id', as: 'penugasanPanitia' });
     }
 
     async comparePassword(candidatePassword) {

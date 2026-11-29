@@ -8,7 +8,13 @@ backend/storage/laporan/
 *.xlsx
 *.pdf
 *.log
+*.docx
 dist/
 build/
+backend/public/assets/
+backend/public/*.js
+backend/public/*.css
+backend/public/*.html
 .DS_Store
+
 

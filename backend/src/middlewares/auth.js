@@ -4,6 +4,7 @@ const db = require('../models');
 
 /**
  * Middleware: Verifikasi JWT token dari header Authorization.
+ * Dilengkapi pengecekan penugasan event aktif untuk peran panitia sementara.
  */
 const authenticate = async (req, res, next) => {
   try {
@@ -20,7 +21,28 @@ const authenticate = async (req, res, next) => {
       throw ApiError.unauthorized('User tidak ditemukan atau nonaktif.');
     }
 
-    req.user = user.toSafeJSON();
+    const userData = user.toSafeJSON();
+
+    // Cek apakah mahasiswa ini memiliki penugasan event panitia aktif
+    const activePanitiaAssignments = await db.PanitiaKegiatan.findAll({
+      where: { user_id: user.id },
+      include: [
+        {
+          model: db.Kegiatan,
+          as: 'kegiatan',
+          where: { status: 'aktif' },
+          attributes: ['id', 'nama', 'tanggal_mulai', 'tanggal_selesai'],
+        },
+      ],
+    });
+
+    userData.panitia_events = activePanitiaAssignments.map((a) => a.kegiatan);
+    userData.has_panitia_access =
+      userData.role === 'admin' ||
+      userData.role === 'panitia' ||
+      userData.panitia_events.length > 0;
+
+    req.user = userData;
     next();
   } catch (err) {
     if (err.name === 'JsonWebTokenError' || err.name === 'TokenExpiredError') {

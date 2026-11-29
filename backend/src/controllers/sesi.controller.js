@@ -3,10 +3,17 @@ const ApiError = require('../utils/ApiError');
 const { success, created } = require('../utils/response');
 const { generateQrToken, generateQrImage } = require('../services/qr.service');
 
-const checkSesiPermission = (kegiatan, user) => {
+const checkSesiPermission = async (kegiatan, user) => {
   if (!kegiatan) throw ApiError.notFound('Kegiatan tidak ditemukan.');
   if (user.role === 'admin') return true;
   if (user.role === 'panitia' && kegiatan.created_by === user.id) return true;
+
+  // Cek apakah user terdaftar di tabel panitia_kegiatan
+  const assigned = await db.PanitiaKegiatan.findOne({
+    where: { kegiatan_id: kegiatan.id, user_id: user.id },
+  });
+  if (assigned && kegiatan.status === 'aktif') return true;
+
   throw ApiError.forbidden('Anda tidak memiliki izin mengelola sesi pada kegiatan ini.');
 };
 
@@ -16,7 +23,7 @@ const checkSesiPermission = (kegiatan, user) => {
 const createSesi = async (req, res, next) => {
   try {
     const kegiatan = await db.Kegiatan.findByPk(req.params.kegiatanId);
-    checkSesiPermission(kegiatan, req.user);
+    await checkSesiPermission(kegiatan, req.user);
 
     const sesi = await db.SesiKegiatan.create({
       ...req.body,
@@ -40,14 +47,17 @@ const getSesiByKegiatan = async (req, res, next) => {
     const kegiatan = await db.Kegiatan.findByPk(req.params.kegiatanId);
     if (!kegiatan) throw ApiError.notFound('Kegiatan tidak ditemukan.');
 
-    const isPrivileged = req.user && (
-      req.user.role === 'admin' ||
-      (req.user.role === 'panitia' && kegiatan.created_by === req.user.id)
-    );
+    const assigned = await db.PanitiaKegiatan.findOne({
+      where: { kegiatan_id: kegiatan.id, user_id: req.user.id },
+    });
 
-    const attributes = isPrivileged
-      ? undefined
-      : { exclude: ['qr_token'] };
+    const isPrivileged =
+      req.user &&
+      (req.user.role === 'admin' ||
+        (req.user.role === 'panitia' && kegiatan.created_by === req.user.id) ||
+        (assigned && kegiatan.status === 'aktif'));
+
+    const attributes = isPrivileged ? undefined : { exclude: ['qr_token'] };
 
     const sesiList = await db.SesiKegiatan.findAll({
       where: { kegiatan_id: req.params.kegiatanId },
@@ -70,7 +80,7 @@ const generateQr = async (req, res, next) => {
       include: [{ model: db.Kegiatan, as: 'kegiatan' }],
     });
     if (!sesi) throw ApiError.notFound('Sesi tidak ditemukan.');
-    checkSesiPermission(sesi.kegiatan, req.user);
+    await checkSesiPermission(sesi.kegiatan, req.user);
 
     // Cek apakah waktu sesi sudah lewat
     const now = new Date();
@@ -110,7 +120,7 @@ const toggleSesi = async (req, res, next) => {
       include: [{ model: db.Kegiatan, as: 'kegiatan' }],
     });
     if (!sesi) throw ApiError.notFound('Sesi tidak ditemukan.');
-    checkSesiPermission(sesi.kegiatan, req.user);
+    await checkSesiPermission(sesi.kegiatan, req.user);
 
     // Jika ingin membuka sesi (is_open menjadi true), pastikan sesi belum lewat jam selesai
     if (!sesi.is_open) {
@@ -144,7 +154,7 @@ const deleteSesi = async (req, res, next) => {
       include: [{ model: db.Kegiatan, as: 'kegiatan' }],
     });
     if (!sesi) throw ApiError.notFound('Sesi tidak ditemukan.');
-    checkSesiPermission(sesi.kegiatan, req.user);
+    await checkSesiPermission(sesi.kegiatan, req.user);
 
     await sesi.destroy();
     return success(res, { message: 'Sesi berhasil dihapus.' });

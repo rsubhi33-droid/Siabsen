@@ -4,7 +4,7 @@ import { useEffect } from 'react';
 import {
   LayoutDashboard, CalendarDays, QrCode, History, Users, Database,
   FileText, Settings, LogOut, ClipboardCheck, Monitor, PlusCircle,
-  BarChart3, X
+  BarChart3, X, Send, ShieldCheck
 } from 'lucide-react';
 
 const Sidebar = ({ isOpen, onClose }) => {
@@ -27,7 +27,7 @@ const Sidebar = ({ isOpen, onClose }) => {
   const roleDisplayNames = {
     admin: 'Administrator',
     panitia: 'Admin Kegiatan',
-    mahasiswa: 'Mahasiswa',
+    mahasiswa: user?.has_panitia_access ? 'Mahasiswa (Panitia Event)' : 'Mahasiswa',
     dosen: 'Dosen Pengampu',
   };
 
@@ -37,7 +37,7 @@ const Sidebar = ({ isOpen, onClose }) => {
         { to: '/admin/dashboard', icon: LayoutDashboard, label: 'Dashboard' },
       ]},
       { section: 'Kelola Data', items: [
-        { to: '/admin/kegiatan', icon: CalendarDays, label: 'Data Kegiatan' },
+        { to: '/admin/kegiatan', icon: CalendarDays, label: 'Data Kegiatan & Ormawa' },
         { to: '/admin/mahasiswa', icon: Users, label: 'Data Mahasiswa' },
         { to: '/admin/master-data', icon: Database, label: 'Master Data' },
         { to: '/admin/hak-akses', icon: Settings, label: 'Hak Akses' },
@@ -65,6 +65,17 @@ const Sidebar = ({ isOpen, onClose }) => {
         { to: '/mahasiswa/kegiatan', icon: CalendarDays, label: 'Daftar Kegiatan' },
         { to: '/mahasiswa/riwayat', icon: History, label: 'Riwayat Kehadiran' },
       ]},
+      { section: 'Organisasi / Ormawa', items: [
+        { to: '/mahasiswa/pengajuan', icon: Send, label: 'Pengajuan Kegiatan' },
+      ]},
+      // Jika memiliki penugasan event panitia aktif, tampilkan seluruh akses operasional panitia lengkap
+      ...(user?.has_panitia_access ? [
+        { section: 'Akses Panitia Event', items: [
+          { to: '/panitia/kegiatan', icon: CalendarDays, label: 'Kegiatan Panitia' },
+          { to: '/panitia/buat-sesi', icon: PlusCircle, label: 'Buat Sesi' },
+          { to: '/panitia/monitoring', icon: Monitor, label: 'Monitoring Live', isLive: true },
+        ]}
+      ] : []),
     ],
     dosen: [
       { section: 'Dashboard', items: [
@@ -132,7 +143,9 @@ const Sidebar = ({ isOpen, onClose }) => {
           <div className="sidebar-user-avatar">{initials}</div>
           <div className="sidebar-user-info">
             <div className="sidebar-user-name">{user?.nama}</div>
-            <div className="sidebar-user-role">{roleDisplayNames[user?.role] || user?.role}</div>
+            <div className="sidebar-user-role">
+              {roleDisplayNames[user?.role] || user?.role}
+            </div>
           </div>
           <button
             onClick={handleLogout}
