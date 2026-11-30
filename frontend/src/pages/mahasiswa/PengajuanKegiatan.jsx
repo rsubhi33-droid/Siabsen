@@ -145,20 +145,22 @@ const PengajuanKegiatan = () => {
 
   return (
     <div>
-      <div className="page-header flex justify-between items-center flex-wrap gap-3">
+      <div className="page-header flex justify-between items-center flex-wrap gap-3" style={{ flexWrap: 'wrap', gap: 16 }}>
         <div>
           <h1>Pengajuan Kegiatan & Panitia Ormawa</h1>
           <p>Ajukan permohonan presensi untuk kegiatan himpunan, seminar, atau event kampus</p>
         </div>
-        <button
-          className="btn btn-primary"
-          onClick={() => {
-            resetForm();
-            setShowModal(true);
-          }}
-        >
-          <Plus size={18} /> Ajukan Kegiatan Baru
-        </button>
+        <div className="page-header-actions">
+          <button
+            className="btn btn-primary w-full"
+            onClick={() => {
+              resetForm();
+              setShowModal(true);
+            }}
+          >
+            <Plus size={18} /> Ajukan Kegiatan Baru
+          </button>
+        </div>
       </div>
 
       <div className="card" style={{ marginBottom: 24, borderLeft: '4px solid var(--primary-500)' }}>
