@@ -20,7 +20,12 @@ if (process.env.TRUST_PROXY !== undefined) {
 }
 
 // ─── Security & Utility Middleware ──────────────────────────────
-app.use(helmet());
+app.use(helmet({
+  contentSecurityPolicy: false,
+  crossOriginOpenerPolicy: false,
+  originAgentCluster: false,
+  hsts: false,
+}));
 
 // CORS: Hindari wildcard '*' dan batasi origin dari env (dukung multi-origin jika dipisah koma)
 const allowedOrigins = (process.env.CORS_ORIGIN || 'http://localhost:5173')
