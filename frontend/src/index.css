@@ -237,7 +237,7 @@ img {
   flex: 1;
   min-width: 0;
   padding-bottom: 48px;
-  overflow-x: auto;
+  overflow-x: hidden;
 }
 
 .page-container {
@@ -1706,6 +1706,7 @@ textarea.form-input {
     padding: 0 16px;
   }
   /* Responsif Grid 2 Kolom di Desktop menjadi 1 Kolom di Tablet & Mobile */
+  .responsive-split-grid,
   div[style*="gridTemplateColumns: '1fr 1fr'"],
   div[style*="grid-template-columns: 1fr 1fr"],
   div[style*="gridTemplateColumns: '1.2fr 1fr'"],
@@ -1713,7 +1714,8 @@ textarea.form-input {
   div[style*="gridTemplateColumns: '1.3fr 1fr'"],
   div[style*="grid-template-columns: 1.3fr 1fr"],
   div[style*="gridTemplateColumns: '2fr 1fr'"],
-  div[style*="grid-template-columns: 2fr 1fr"] {
+  div[style*="grid-template-columns: 2fr 1fr"],
+  div[style*="1.45fr"] {
     grid-template-columns: 1fr !important;
   }
 }
@@ -1749,6 +1751,18 @@ textarea.form-input {
 }
 
 @media (max-width: 640px) {
+  .page-container {
+    padding: 14px;
+  }
+  .card {
+    padding: 16px;
+  }
+  .quick-ops-container {
+    padding: 16px;
+  }
+  .stat-value {
+    font-size: 1.75rem;
+  }
   .stats-grid {
     grid-template-columns: 1fr;
     gap: 12px;

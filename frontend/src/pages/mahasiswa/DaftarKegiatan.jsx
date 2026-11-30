@@ -64,7 +64,7 @@ const DaftarKegiatan = () => {
             <Search size={16} style={{ position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)', color: 'var(--text-muted)' }} />
             <input className="form-input" placeholder="Cari kegiatan..." value={search} onChange={(e) => { setSearch(e.target.value); setPage(1); }} style={{ paddingLeft: 36 }} id="search-kegiatan-mhs" />
           </div>
-          <div className="flex gap-2">
+          <div className="flex gap-2" style={{ flexWrap: 'wrap', width: '100%' }}>
             <button
               className={`btn ${hanyaSaya ? 'btn-accent' : 'btn-ghost'} btn-sm`}
               onClick={() => { setHanyaSaya(!hanyaSaya); setPage(1); }}
@@ -88,7 +88,7 @@ const DaftarKegiatan = () => {
         <div className="card"><div className="empty-state"><CalendarDays /><h3>Tidak Ada Kegiatan</h3><p>Belum ada kegiatan yang tersedia saat ini.</p></div></div>
       ) : (
         <>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(340px, 1fr))', gap: 20 }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 300px), 1fr))', gap: 20 }}>
             {data.map((item) => (
               <div key={item.id} className="card" style={{ padding: 0, overflow: 'hidden', cursor: 'pointer' }} onClick={() => openDetail(item.id)}>
                 {/* Color bar */}

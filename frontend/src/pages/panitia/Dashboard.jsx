@@ -228,7 +228,7 @@ const PanitiaDashboard = () => {
       </div>
 
       {/* Main Content Split: Kegiatan Operasional (Left) & Check-in Terkini (Right) */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1.45fr) minmax(0, 1fr)', gap: 24 }}>
+      <div className="responsive-split-grid" style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1.45fr) minmax(0, 1fr)', gap: 24 }}>
         {/* Kolom Kiri: Kegiatan & Sesi Presensi Terkini */}
         <div className="card">
           <div className="card-header">
@@ -274,8 +274,8 @@ const PanitiaDashboard = () => {
                       gap: 12,
                     }}
                   >
-                    <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 12 }}>
-                      <div>
+                    <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}>
+                      <div style={{ minWidth: 0, flex: '1 1 200px' }}>
                         <div style={{ fontWeight: 700, fontSize: '0.95rem', color: 'var(--text-primary)', marginBottom: 6 }}>
                           {item.nama}
                         </div>
@@ -294,7 +294,7 @@ const PanitiaDashboard = () => {
                         </div>
                       </div>
 
-                      <div style={{ display: 'flex', gap: 8, flexShrink: 0 }}>
+                      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', flexShrink: 0 }}>
                         <button
                           className="btn btn-primary btn-sm"
                           onClick={() => navigate('/panitia/monitoring')}

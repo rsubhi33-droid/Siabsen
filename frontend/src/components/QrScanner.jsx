@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import { Html5Qrcode } from 'html5-qrcode';
-import { Camera, XCircle, CheckCircle, RefreshCw } from 'lucide-react';
+import { Camera, XCircle, CheckCircle, Upload } from 'lucide-react';
 
 const QrScanner = ({ onScan, onError }) => {
   const [isScanning, setIsScanning] = useState(false);
@@ -9,16 +9,22 @@ const QrScanner = ({ onScan, onError }) => {
   const [cameras, setCameras] = useState([]);
   const [selectedCameraId, setSelectedCameraId] = useState('');
   const scannerRef = useRef(null);
+  const fileInputRef = useRef(null);
   const html5QrRef = useRef(null);
   const hasProcessedRef = useRef(false);
 
-  // Ambil daftar kamera perangkat (jika ada kamera depan / belakang)
+  const isHttpsOrLocal =
+    typeof window !== 'undefined' &&
+    (window.isSecureContext || window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1');
+
+  // Ambil daftar kamera perangkat (hanya jika context aman & mediaDevices tersedia)
   useEffect(() => {
+    if (!isHttpsOrLocal || !navigator.mediaDevices?.getUserMedia) return;
+
     Html5Qrcode.getCameras()
       .then((devices) => {
         if (devices && devices.length > 0) {
           setCameras(devices);
-          // Prioritaskan kamera belakang jika ada kata 'back' atau 'rear', jika tidak pakai device default
           const backCam = devices.find((d) =>
             d.label.toLowerCase().includes('back') || d.label.toLowerCase().includes('rear')
           );
@@ -28,12 +34,21 @@ const QrScanner = ({ onScan, onError }) => {
       .catch(() => {
         // Abaikan jika permission belum diberikan saat pertama kali load
       });
-  }, []);
+  }, [isHttpsOrLocal]);
 
   const startScanner = async (cameraIdToUse) => {
     setError(null);
     setScanResult(null);
     hasProcessedRef.current = false;
+
+    if (!isHttpsOrLocal || !navigator.mediaDevices?.getUserMedia) {
+      const msg =
+        'Kamera live diblokir browser karena website belum HTTPS. Aktifkan SSL (HTTPS) di server, atau gunakan tombol "Foto / Upload QR" di bawah.';
+      setError(msg);
+      if (onError) onError(msg);
+      return;
+    }
+
     setIsScanning(true);
 
     // Pastikan scanner sebelumnya dihentikan jika masih berjalan
@@ -46,12 +61,9 @@ const QrScanner = ({ onScan, onError }) => {
       } catch {}
     }
 
-    try {
+    const startWithConfig = async (camConfig) => {
       const html5Qr = new Html5Qrcode('qr-reader');
       html5QrRef.current = html5Qr;
-
-      const camConfig = cameraIdToUse || selectedCameraId || { facingMode: 'environment' };
-
       await html5Qr.start(
         camConfig,
         {
@@ -73,8 +85,21 @@ const QrScanner = ({ onScan, onError }) => {
         },
         () => {}
       );
+    };
 
-      // Setelah izin didapat, jika daftar kamera sebelumnya kosong, update kembali list kamera
+    try {
+      const camConfig = cameraIdToUse || selectedCameraId || { facingMode: 'environment' };
+      try {
+        await startWithConfig(camConfig);
+      } catch (primaryErr) {
+        // Fallback ke facingMode environment jika device ID spesifik gagal
+        if (typeof camConfig === 'string') {
+          await startWithConfig({ facingMode: 'environment' });
+        } else {
+          throw primaryErr;
+        }
+      }
+
       if (cameras.length === 0) {
         Html5Qrcode.getCameras()
           .then((devs) => {
@@ -84,9 +109,30 @@ const QrScanner = ({ onScan, onError }) => {
       }
     } catch (err) {
       setIsScanning(false);
-      const msg = err?.message || 'Tidak dapat mengakses kamera. Pastikan izin kamera diberikan.';
+      const msg =
+        err?.message ||
+        'Tidak dapat mengakses kamera. Pastikan izin kamera diberikan dan website diakses via HTTPS.';
       setError(msg);
       if (onError) onError(msg);
+    }
+  };
+
+  const handleFileScan = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setError(null);
+    try {
+      const html5Qr = new Html5Qrcode('qr-reader-file');
+      const decodedText = await html5Qr.scanFile(file, true);
+      await html5Qr.clear();
+      setScanResult(decodedText);
+      if (onScan) onScan(decodedText);
+    } catch {
+      const msg = 'QR Code tidak terbaca dari gambar tersebut. Pastikan foto QR jelas dan tidak buram.';
+      setError(msg);
+      if (onError) onError(msg);
+    } finally {
+      e.target.value = '';
     }
   };
 
@@ -124,17 +170,42 @@ const QrScanner = ({ onScan, onError }) => {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 20, width: '100%' }}>
       {!isScanning && !scanResult && (
-        <div className="empty-state" style={{ padding: 40, textAlign: 'center' }}>
+        <div className="empty-state" style={{ padding: '28px 16px', textAlign: 'center' }}>
           <Camera size={64} style={{ margin: '0 auto 16px', color: 'var(--primary-400)' }} />
           <h3>Scan QR Code</h3>
           <p style={{ maxWidth: 400, margin: '8px auto 20px', color: 'var(--text-muted)' }}>
             Arahkan kamera ke QR Code yang ditampilkan panitia untuk melakukan check-in kehadiran
           </p>
-          <button className="btn btn-primary btn-lg" onClick={() => startScanner()} id="btn-start-scan">
-            <Camera size={20} /> Mulai Scan
-          </button>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, justifyContent: 'center' }}>
+            <button className="btn btn-primary btn-lg" onClick={() => startScanner()} id="btn-start-scan">
+              <Camera size={20} /> Mulai Scan
+            </button>
+            <button
+              type="button"
+              className="btn btn-outline btn-lg"
+              onClick={() => fileInputRef.current?.click()}
+              id="btn-upload-qr"
+            >
+              <Upload size={20} /> Foto / Upload QR
+            </button>
+          </div>
+          {!isHttpsOrLocal && (
+            <p style={{ fontSize: '0.78rem', color: 'var(--warm-600)', marginTop: 14, maxWidth: 360 }}>
+              Website saat ini memakai HTTP. Gunakan tombol <strong>Foto / Upload QR</strong> untuk memotret QR Code langsung lewat kamera HP, atau aktifkan HTTPS.
+            </p>
+          )}
         </div>
       )}
+
+      <input
+        ref={fileInputRef}
+        type="file"
+        accept="image/*"
+        capture="environment"
+        onChange={handleFileScan}
+        style={{ display: 'none' }}
+      />
+      <div id="qr-reader-file" style={{ display: 'none' }} />
 
       {/* Kontainer reader kamera selalu dirender di DOM agar Html5Qrcode dapat mengukur dimensinya */}
       <div
@@ -194,13 +265,22 @@ const QrScanner = ({ onScan, onError }) => {
       )}
 
       {error && (
-        <div className="card" style={{ textAlign: 'center', padding: 24, maxWidth: 400, borderColor: 'rgba(239, 68, 68, 0.3)' }}>
+        <div className="card" style={{ textAlign: 'center', padding: 24, maxWidth: 400, width: '100%', borderColor: 'rgba(239, 68, 68, 0.3)' }}>
           <XCircle size={48} style={{ color: 'var(--danger-400)', margin: '0 auto 16px' }} />
           <h3 style={{ marginBottom: 8, color: 'var(--danger-400)' }}>Error Kamera</h3>
           <p style={{ fontSize: '0.85rem', color: 'var(--text-muted)' }}>{error}</p>
-          <button className="btn btn-primary" onClick={() => { resetScanner(); startScanner(); }} style={{ marginTop: 16 }}>
-            Coba Lagi
-          </button>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, justifyContent: 'center', marginTop: 16 }}>
+            <button className="btn btn-primary" onClick={() => { resetScanner(); startScanner(); }}>
+              Coba Lagi
+            </button>
+            <button
+              type="button"
+              className="btn btn-outline"
+              onClick={() => fileInputRef.current?.click()}
+            >
+              <Upload size={16} /> Foto / Upload QR
+            </button>
+          </div>
         </div>
       )}
     </div>
