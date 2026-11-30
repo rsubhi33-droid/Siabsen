@@ -72,7 +72,7 @@ app.get('/health', (req, res) => {
   res.json({ status: 'ok', timestamp: new Date().toISOString() });
 });
 
-// ─── Serve Frontend React (Single Port Monolith) ─────────────────────────────
+// ─── Serve Frontend React (Single Port Monolith). ─────────────────────────────
 const publicPath = path.join(__dirname, '../public');
 app.use(express.static(publicPath));
 
